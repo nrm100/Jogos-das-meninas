@@ -314,12 +314,30 @@ function iniciar(tipo, j){
     rodadaMemoria(H.jogos[id]);
   }
 }
+/* Espalha os pares: as duas cartas iguais nunca ficam lado a lado (nem em cima, embaixo ou na diagonal),
+   e, se houve tabuleiro antes (outra menina), nenhuma figura volta para a mesma casa. */
+function espalharPares(f, ant){
+  var melhor = null;
+  for(var t=0; t<5000; t++){
+    var c = embaralhar(f.concat(f)), ruim = false;
+    for(var i=0; i<16 && !ruim; i++){
+      if(ant && ant[i] === c[i]) ruim = true;
+      for(var j=i+1; j<16 && !ruim; j++){
+        if(c[i] === c[j] && Math.abs((i>>2)-(j>>2)) <= 1 && Math.abs((i&3)-(j&3)) <= 1) ruim = true;
+      }
+    }
+    if(!ruim) return c;
+    if(!melhor) melhor = c;
+  }
+  return melhor;
+}
 /* Memória: cada jogadora joga sozinha, na vez dela, com tabuleiro novo.
    30 s com as cartas abertas para decorar; depois 8 tentativas; cada par achado = 1 ponto. */
 var VER_SEG = 30, MAX_TESTES = 8;
 function rodadaMemoria(g){
   var f = g.figs; // as mesmas 8 figuras para todas, em posições diferentes
-  g.cartas = embaralhar(f.concat(f)).map(function(x){ return {f:x, v:false, a:false}; });
+  var ant = g.cartas ? g.cartas.map(function(x){ return x.f; }) : null;
+  g.cartas = espalharPares(f, ant).map(function(x){ return {f:x, v:false, a:false}; });
   g.tentativas = 0; g.acertos = 0; g.abertas = []; g.trava = false;
   g.fase = "ver"; g.restante = VER_SEG; g.aviso = "";
   var rid = g.rid = (g.rid||0) + 1;
